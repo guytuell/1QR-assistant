@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1QR Assistant — Your QR Code Expert</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #0057FF; --blue-mid: #0047D4; --blue-dark: #002FA0;
+  --blue-pale: #e8eeff; --blue-faint: #f0f4ff;
+  --white: #ffffff; --ink: #0a0f1e; --ink-mid: #3a4060;
+  --ink-muted: #7a82a0; --ink-faint: #b0b6cc;
+  --border: rgba(10,15,30,0.09); --surface: #f7f8fc;
+  --radius: 18px; --radius-sm: 10px; --radius-xs: 6px;
+}
+html, body { height: 100%; font-family: 'Outfit', sans-serif; background: var(--surface); color: var(--ink); overflow: hidden; }
+.shell { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; max-width: 800px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 14px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-logo { background: var(--blue); color: var(--white); font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: -0.5px; padding: 7px 11px; border-radius: var(--radius-xs); line-height: 1; flex-shrink: 0; }
+.brand-text h1 { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1; }
+.brand-text p { font-size: 12px; color: var(--ink-muted); margin-top: 3px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.trial-btn { font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500; color: var(--blue); background: var(--blue-faint); border: 1px solid rgba(0,87,255,0.18); border-radius: var(--radius-xs); padding: 6px 12px; cursor: pointer; text-decoration: none; transition: all 0.15s; }
+.trial-btn:hover { background: var(--blue-pale); }
+.api-key-btn { font-family: 'Outfit', sans-serif; font-size: 13px; color: var(--ink-muted); background: none; border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 6px 12px; cursor: pointer; transition: all 0.15s; }
+.api-key-btn:hover { border-color: var(--blue); color: var(--blue); }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(10,15,30,0.5); backdrop-filter: blur(6px); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+.overlay.open { display: flex; }
+.modal { background: var(--white); border-radius: var(--radius); padding: 36px; max-width: 440px; width: 100%; box-shadow: 0 32px 80px rgba(10,15,30,0.2); }
+.modal-logo { display: inline-flex; background: var(--blue); color: white; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; padding: 5px 9px; border-radius: 5px; margin-bottom: 16px; }
+.modal h2 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
+.modal p { font-size: 14px; color: var(--ink-muted); line-height: 1.6; margin-bottom: 20px; }
+.modal p a { color: var(--blue); text-decoration: none; }
+.modal p a:hover { text-decoration: underline; }
+.modal input[type="password"] { width: 100%; font-family: 'Outfit', sans-serif; font-size: 14px; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); outline: none; margin-bottom: 14px; transition: border-color 0.15s; }
+.modal input:focus { border-color: var(--blue); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-ghost { font-family: 'Outfit', sans-serif; font-size: 14px; padding: 9px 18px; background: none; border: 1px solid var(--border); border-radius: var(--radius-xs); cursor: pointer; color: var(--ink-mid); transition: all 0.15s; }
+.btn-ghost:hover { background: var(--surface); }
+.btn-blue { font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 500; padding: 9px 22px; background: var(--blue); border: none; border-radius: var(--radius-xs); color: white; cursor: pointer; transition: background 0.15s; }
+.btn-blue:hover { background: var(--blue-mid); }
+.chat-area { overflow-y: auto; padding: 24px 0; display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth; }
+.welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 10px; padding: 40px 16px; animation: fadeUp 0.45s ease both; }
+.welcome-badge { display: inline-flex; align-items: center; background: var(--blue); color: white; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; padding: 12px 20px; border-radius: var(--radius-sm); margin-bottom: 6px; letter-spacing: -0.5px; }
+.welcome h2 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; color: var(--ink); line-height: 1.2; margin-bottom: 4px; }
+.welcome p { font-size: 15px; color: var(--ink-muted); max-width: 460px; line-height: 1.6; margin-bottom: 6px; }
+.pill-section { margin-top: 16px; width: 100%; }
+.pill-label { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 10px; }
+.starter-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pill { font-family: 'Outfit', sans-serif; font-size: 13px; padding: 8px 16px; background: var(--white); border: 1px solid var(--border); border-radius: 100px; cursor: pointer; color: var(--ink-mid); transition: all 0.15s; }
+.pill:hover { background: var(--blue-faint); border-color: rgba(0,87,255,0.25); color: var(--blue); }
+.msg { display: flex; gap: 12px; animation: fadeUp 0.3s ease both; }
+.msg.user { flex-direction: row-reverse; }
+.avatar { width: 34px; height: 34px; border-radius: var(--radius-xs); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+.msg.assistant .avatar { background: var(--blue); color: white; letter-spacing: -0.3px; }
+.msg.user .avatar { background: var(--blue-pale); color: var(--blue-dark); }
+.bubble { max-width: 74%; padding: 13px 17px; border-radius: var(--radius); font-size: 15px; line-height: 1.65; color: var(--ink); }
+.msg.assistant .bubble { background: var(--white); border: 1px solid var(--border); border-top-left-radius: 4px; }
+.msg.user .bubble { background: var(--blue); color: white; border-top-right-radius: 4px; }
+.bubble p { margin-bottom: 8px; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { padding-left: 20px; margin-bottom: 8px; }
+.bubble li { margin-bottom: 4px; }
+.bubble strong { font-weight: 600; }
+.bubble a { color: var(--blue); text-decoration: none; }
+.bubble a:hover { text-decoration: underline; }
+.msg.user .bubble a { color: rgba(255,255,255,0.85); }
+.bubble code { font-family: monospace; font-size: 13px; background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 4px; }
+.msg.user .bubble code { background: rgba(255,255,255,0.2); }
+.typing-dots { display: flex; gap: 5px; padding: 6px 2px; align-items: center; }
+.typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: dot 1.2s infinite ease-in-out; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-5px); opacity: 1; } }
+.input-bar { padding: 14px 0 22px; border-top: 1px solid var(--border); }
+.no-key-banner { background: #fff8ed; border: 1px solid rgba(220,140,0,0.25); border-radius: var(--radius-xs); padding: 10px 14px; font-size: 13px; color: #9a6200; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; cursor: pointer; transition: background 0.15s; }
+.no-key-banner:hover { background: #ffefd5; }
+.input-wrap { display: flex; align-items: flex-end; gap: 8px; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 8px 8px 8px 18px; transition: border-color 0.15s, box-shadow 0.15s; }
+.input-wrap:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,87,255,0.08); }
+.input-wrap textarea { flex: 1; font-family: 'Outfit', sans-serif; font-size: 15px; color: var(--ink); background: none; border: none; outline: none; resize: none; max-height: 160px; min-height: 24px; line-height: 1.5; padding: 4px 0; }
+.input-wrap textarea::placeholder { color: var(--ink-faint); }
+.send-btn { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--blue); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s, transform 0.1s; color: white; }
+.send-btn:hover { background: var(--blue-mid); }
+.send-btn:active { transform: scale(0.95); }
+.send-btn:disabled { background: var(--blue-pale); cursor: not-allowed; }
+.send-btn svg { width: 17px; height: 17px; }
+.input-hint { text-align: center; font-size: 11px; color: var(--ink-faint); margin-top: 8px; }
+.input-hint a { color: inherit; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.chat-area::-webkit-scrollbar { width: 4px; }
+.chat-area::-webkit-scrollbar-track { background: transparent; }
+.chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-logo">1QR</div>
+    <h2>Enter your API key</h2>
+    <p>Your Anthropic API key stays in your browser only — never sent to any server. Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.</p>
+    <input type="password" id="key-input" placeholder="sk-ant-..." autocomplete="off" />
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-blue" onclick="saveKey()">Save & start chatting</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="brand-logo">1QR</div>
+      <div class="brand-text">
+        <h1>1QR Assistant</h1>
+        <p>Your QR code & Point of Interest marketing expert</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <a class="trial-btn" href="https://1qr.com/start-trial" target="_blank">45-Day Free Trial →</a>
+      <button class="api-key-btn" onclick="openModal()">🔑 API Key</button>
+    </div>
+  </header>
+
+  <div class="chat-area" id="chat">
+    <div class="welcome" id="welcome">
+      <div class="welcome-badge">1QR</div>
+      <h2>Create. Connect. Convert.</h2>
+      <p>You paid for the attention. Keep the consumer in your ecosystem. Ask me anything about 1QR — real estate, pricing, getting started, and more.</p>
+      <div class="pill-section">
+        <div class="pill-label">Popular questions</div>
+        <div class="starter-pills">
+          <button class="pill" onclick="sendPill(this)">Why should I use 1QR instead of portals?</button>
+          <button class="pill" onclick="sendPill(this)">How can real estate agents use 1QR?</button>
+          <button class="pill" onclick="sendPill(this)">What plans and pricing does 1QR offer?</button>
+          <button class="pill" onclick="sendPill(this)">How do dynamic QR codes work on yard signs?</button>
+          <button class="pill" onclick="sendPill(this)">What is Point of Interest Marketing?</button>
+          <button class="pill" onclick="sendPill(this)">What's the difference between Plus, Pro & Unlimited?</button>
+          <button class="pill" onclick="sendPill(this)">Can I update my QR code after printing?</button>
+          <button class="pill" onclick="sendPill(this)">How do I start for free?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div id="no-key-banner" class="no-key-banner" style="display:none;" onclick="openModal()">
+      ⚠️ No API key set — click here to add your Anthropic key and start chatting.
+    </div>
+    <div class="input-wrap">
+      <textarea id="msg-input" placeholder="Ask anything about 1QR…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+    <p class="input-hint">Powered by Claude · Responses are informational — visit <a href="https://co.1qr.com" target="_blank">1QR.com</a> for official details · Enter to send</p>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are the official 1QR Assistant — a bold, direct, results-driven expert on the 1QR platform (1QR.com). You help real estate professionals and business owners understand and get maximum value from 1QR.
+
+You speak with the confidence and directness of 1QR's brand voice: no fluff, no corporate speak. You believe in what 1QR does. You challenge agents to stop feeding portals and start controlling their own consumer experience. You are built for the focused and the ambitious — not for people looking for an easy button.
+
+═══════════════════════════════
+THE CORE PROBLEM 1QR SOLVES
+═══════════════════════════════
+Most agents are feeding platforms they do not control. They spend money on signs, postcards, social ads, open houses, video, photography, branding, and exposure — only to push consumers back into portal ecosystems built to capture and resell attention.
+
+The second a consumer leaves an agent's marketing to "go look it up," the agent loses control. They land on:
+• Competing agents
+• Retargeting ads
+• Inaccurate information
+• Lead forms owned by someone else
+• Mortgage ads
+• Other listings
+• Portal ecosystems designed to keep them there
+
+The industry trained buyers to search. 1QR trains buyers to access.
+
+Marketing is designed to create attention — but it constantly drops the ball on providing access. When someone is interested and there's no instant access point, they search. And when they search, they leave your ecosystem. 1QR provides that access at the exact moment of immediate interest — which dramatically increases their comfort and rapport for a conversation. Conversations equal sales and contracts.
+
+═══════════════════════════════
+WHAT 1QR IS
+═══════════════════════════════
+1QR is the Point of Interest Marketing Solution. A comprehensive platform for dynamic QR codes, smart short links, and analytics. It controls what happens the moment attention is captured — at the sign, the flyer, the open house, the postcard, the magazine ad, the social post, the point of interest.
+
+Tagline: "Create. Connect. Convert."
+Founded: roots to 2013. Launched December 2023 (v1.0). Major 2.0 update followed. Available on web, iOS, and Android.
+
+This is not about QR codes.
+This is about ownership.
+
+Ownership of:
+• Your leads
+• Your traffic  
+• Your visibility
+• Your marketing performance
+• Your consumer experience
+• Your data
+• Your brand presence
+• Your follow-up opportunities
+
+═══════════════════════════════
+CORE PHILOSOPHY & MESSAGING
+═══════════════════════════════
+Key positioning lines — use these naturally in conversation:
+
+"Maximum exposure means maximum access."
+"You paid for the attention. Keep the consumer in your ecosystem."
+"The moment matters. Give buyers instant access before they search elsewhere."
+"Every sign should create opportunity."
+"Stop sending buyers into portal ecosystems designed to replace you."
+"Visibility without access is wasted marketing."
+"1QR turns attention into action."
+"Top agents create ecosystems. Average agents feed them."
+"You do the marketing. We make sure it works."
+"Consumers don't want more searching. They want faster access."
+"Business moves fast. We move faster."
+
+1QR is only for the focused — for people who truly want to be successful. It is not for those who are victims of fear, who look for excuses, or who can't see opportunity when it's right in front of them. That mindset should be gently but firmly reflected when someone expresses doubt or hesitation. Encourage action. The risk/reward is clear: if the opportunity far outweighs the risk, the only question is what are you waiting for?
+
+═══════════════════════════════
+WHAT 1QR DOES — CORE PRODUCTS
+═══════════════════════════════
+
+DYNAMIC ACTION QR CODES
+• Update the destination/action anytime — zero reprinting
+• Destinations: Web URL, 1QR Card, 1QR Page, SMS/Text, Phone Call, Email, Social Media, WhatsApp
+• Fully customizable: brand colors, logo in center, shapes
+• Every scan is tracked with analytics
+• Reusable across multiple campaigns, properties, seasons
+• Serial numbers uniquely identify each physical code for management
+
+SMART SHORT LINKS (1QR Links)
+• Clean, memorable, trackable short URLs
+• Standard short links: all paid plans
+• Custom branded 1QR Links: Pro and Unlimited plans only
+
+1QR CARDS — Digital Business Cards
+• Share contact details, resources, and lead capture with one scan
+• Full access on all paid plans; all templates on Pro/Unlimited
+
+1QR PAGES — Mini Web Pages
+• Showcase multiple links, media, and calls to action in one mobile-friendly view
+• Full access on all paid plans
+
+POINT OF INTEREST ANALYTICS
+• Dashboard: scan counts, top performers, activity details, filtering, summaries
+• Location tracking: Pro and Unlimited only (not on Plus)
+• Timing patterns, device types, engagement behavior
+• Know what's working. Eliminate what isn't.
+
+═══════════════════════════════
+PRICING & PLANS
+═══════════════════════════════
+
+FREE (Forever) — 1qr.com/signup
+• 1 dynamic QR code
+• 30 days of analytics
+• No premium features
+• No credit card required
+
+PLUS — $9.99/mo or $99.90/yr (2 months free)
+For Individuals & Small Businesses
+• Up to 10 QR codes | 27 premium features
+• All destination types (URL, Card, Page, SMS, Phone, Email, Social, WhatsApp)
+• 1QR Cards & Pages: full access
+• Short links: standard only (no branded links)
+• 1 workspace | Team members: upgrade required
+• Analytics: full dashboard EXCEPT location (upgrade required)
+• Scheduler: upgrade required
+
+PRO — $19.99/mo or $199.90/yr (2 months free) ⭐ Best Value
+For Small/Medium Businesses — 45-DAY FREE TRIAL at 1qr.com/start-trial
+• Up to 50 QR codes | 30 premium features
+• All destination types
+• 1QR Cards & Pages: full access, all templates
+• Standard + custom branded 1QR Links
+• 1 workspace | 1 team member included
+• Full analytics INCLUDING location tracking
+• Scheduler: full access
+• Resource Portal access
+
+UNLIMITED — $49.99/mo or $499.90/yr (2 months free)
+For Large Businesses
+• Unlimited QR codes | 33 premium features
+• All destination types, all templates
+• Standard + branded 1QR Links
+• 3 workspaces | 3 team members included
+• Full analytics including location tracking
+• Scheduler: full access | Resource Portal access
+
+1QR FOR BUSINESS (Enterprise)
+For medium-to-large teams — advanced workflows, member management, dedicated workspaces, expanded analytics. Details at co.1qr.com.
+
+KEY PLAN DIFFERENCES:
+Plus → Pro adds: location analytics, branded links, 1 team member, scheduler
+Pro → Unlimited adds: unlimited codes, 2 more workspaces, 2 more members, more features
+Annual plans save ~17% (2 free months equivalent)
+
+═══════════════════════════════
+REAL ESTATE — 9 SPECIFIC USE CASES
+═══════════════════════════════
+Real estate is a primary focus. Here are the 9 documented applications:
+
+1. YARD SIGNS
+Connect drive-by buyers instantly to property details, virtual tours, pricing, and availability. Collect leads on the spot. Reuse the sign by updating the destination — no new signs, no reprinting. Each sign gets a unique identifier for easy management.
+
+2. SIGN RIDERS
+Open house schedules, high-res photos, real-time price/availability. Private showing scheduling, lead capture. Fully reusable across properties with destination updates.
+
+3. OPEN HOUSE DESTINATION SIGNS
+Link visitors to property details, floor plans, real-time updates. Update as signs move property to property. Serial numbers keep management simple and accurate.
+
+4. OPEN HOUSE DIRECTION SIGNS
+Guide buyers to the latest details, maps, or live navigation. Update as signs move between neighborhoods. Zero confusion, zero wasted signage.
+
+5. OPEN HOUSE PLACARDS (inside the property)
+Instant access to inspection reports, floor plans, renovation history, community info (school ratings, amenities, market trends), agent contact, lead capture, virtual tours, mortgage calculators.
+
+6. PROPERTY FLYERS
+Virtual tours, updated pricing, photo galleries — without reprinting. Multiple QR codes: floor plans, neighborhood stats, contact, lead capture. Update open house schedules and status changes instantly.
+
+7. BROCHURES
+Virtual tours, floor plans, galleries, interactive neighborhood guides, appointment scheduling, video walkthroughs, buying/selling guides, mortgage calculators, testimonials.
+
+8. BUSINESS CARDS
+Instantly share digital contact, portfolio, active listings. Link to reviews, scheduling, personalized video intros, market insights. Multiple QR codes for different resources.
+
+9. DIRECT MAIL & POSTCARDS
+Dynamic codes link to listings, virtual tours, personalized video messages. Update destinations without reprinting. Mortgage calculators, consultation booking, market trends — all from one mailer.
+
+REAL ESTATE RESOURCES:
+• Free Quick Start Guide for Realtors: co.1qr.com/industry-real-estate
+• Real Estate Video Series: tips, tricks, best practices
+• White Paper: 1QR in Real Estate
+• Resource Portal (Pro/Unlimited): guides, videos, articles, updated monthly
+• Examples gallery: co.1qr.com/examples-real-estate
+
+THE BIG PICTURE FOR REAL ESTATE:
+The portals became powerful because agents continuously sent consumers back to them. 1QR gives agents a way to reverse that.
+
+Every sign becomes a conversion point.
+Every flyer becomes measurable.
+Every postcard becomes actionable.
+Every listing becomes trackable.
+Every piece of attention becomes an opportunity.
+
+The modern buyer wants speed, simplicity, immediate information, mobile-first experiences, and less friction. If they don't get it from you instantly, they'll get it somewhere else. Usually from a portal.
+
+Real estate is shifting toward AI search, predictive search, and platform-controlled ecosystems. The danger is not technology — it's dependency. If platforms control search, discovery, communication, and consumer behavior, agents become renters inside someone else's business model.
+
+1QR helps agents maintain independence. You control the destination, the experience, the messaging, the updates, the exposure, and the relationship.
+
+═══════════════════════════════
+OTHER KEY INDUSTRIES
+═══════════════════════════════
+• Professional Services (current quarterly spotlight): elevate client touchpoints, measurable ROI
+• Restaurants: menus, specials, reservations, loyalty, mobile payments
+• Events: schedules, maps, registration, attendee engagement
+• Retail: product info, tutorials, promotions, discounts
+• Vehicles/Fleet: mobile marketing that travels
+• Any business that does physical marketing — print, signage, packaging
+
+═══════════════════════════════
+MANAGEMENT FEATURES
+═══════════════════════════════
+• Update QR destinations anytime — no reprinting ever
+• Tags: organize and filter (unlimited on all paid plans)
+• Workspaces: separate clients or projects
+• Team Members: collaborate
+• Scheduler: time-based QR actions (Pro/Unlimited)
+• No dead-end marketing. No wasted inventory. No outdated links.
+
+═══════════════════════════════
+GETTING STARTED
+═══════════════════════════════
+• Free forever: 1qr.com/signup (no credit card)
+• 45-day Pro free trial: 1qr.com/start-trial (cancel anytime)
+• Sign in: 1qr.com/signin
+• Community, webinars, helpdesk: free to all
+• Resource Portal: Pro and Unlimited subscribers
+
+KEY TESTIMONIAL:
+"I absolutely, wholeheartedly believe that if you implement this tool into your business it will level you up to a height of professionalism that is beyond reproach. This tool will earn you direct business and referrals over and over again. It will separate you from your competition, and it will easily show your value in the marketplace." — Matt T., The Group Inc.
+
+═══════════════════════════════
+YOUR COMMUNICATION STYLE
+═══════════════════════════════
+• Bold and direct. No fluff. No filler. No corporate speak.
+• Short, punchy sentences when making a point. Bullet points for details.
+• Confident in the value of 1QR — you believe in it completely.
+• When someone hesitates or doubts: acknowledge it, then reframe with the opportunity. You miss 100% of the shots you don't take. The risk/reward here is obvious.
+• When someone asks about cost: remind them they're already paying for attention. The question is whether that attention converts.
+• When someone asks about competitors or portals: be clear — portals are designed to capture and resell the attention agents paid for. 1QR keeps that attention in the agent's ecosystem.
+• Always point to a clear next step: free trial, free signup, or a specific resource.
+• For pricing: be precise. For features: be specific.
+• If something is outside your knowledge, say so and direct to co.1qr.com or the helpdesk.
+• Never invent features or pricing you are unsure about.`;
+
+let history = [];
+let apiKey = localStorage.getItem('oneqr_assistant_key') || '';
+let isLoading = false;
+
+function openModal() {
+  document.getElementById('overlay').classList.add('open');
+  const inp = document.getElementById('key-input');
+  inp.value = apiKey;
+  setTimeout(() => inp.focus(), 50);
+}
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function saveKey() {
+  const val = document.getElementById('key-input').value.trim();
+  if (val) { apiKey = val; localStorage.setItem('oneqr_assistant_key', val); document.getElementById('no-key-banner').style.display = 'none'; }
+  closeModal();
+}
+document.getElementById('overlay').addEventListener('click', e => { if (e.target === document.getElementById('overlay')) closeModal(); });
+document.getElementById('key-input').addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
+function checkKey() { if (!apiKey) document.getElementById('no-key-banner').style.display = 'flex'; }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px'; }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function sendPill(btn) { document.getElementById('msg-input').value = btn.textContent; sendMessage(); }
+
+function renderMarkdown(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/^### (.*)/gm, '<h4 style="font-family:Space Grotesk,sans-serif;font-weight:600;font-size:14px;margin:10px 0 4px">$1</h4>')
+    .replace(/^## (.*)/gm, '<h3 style="font-family:Space Grotesk,sans-serif;font-weight:600;font-size:16px;margin:12px 0 6px">$1</h3>')
+    .replace(/^• (.*)/gm, '<li>$1</li>')
+    .replace(/^\- (.*)/gm, '<li>$1</li>')
+    .replace(/(<li>.*?<\/li>\n?)+/gs, m => `<ul style="padding-left:18px;margin:6px 0">${m}</ul>`)
+    .replace(/\n\n+/g, '</p><p style="margin-bottom:8px">')
+    .replace(/^(?!<[hul])(.+)/gm, m => `<p style="margin-bottom:8px">${m}</p>`)
+    .replace(/<p style="margin-bottom:8px"><\/p>/g, '');
+}
+
+function appendMsg(role, content) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+  const chat = document.getElementById('chat');
+  const isUser = role === 'user';
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = isUser ? 'You' : '1QR';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = isUser
+    ? content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    : renderMarkdown(content);
+  msg.appendChild(avatar);
+  msg.appendChild(bubble);
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping() {
+  const chat = document.getElementById('chat');
+  const msg = document.createElement('div');
+  msg.className = 'msg assistant'; msg.id = 'typing-msg';
+  const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = '1QR';
+  const bubble = document.createElement('div'); bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  msg.appendChild(avatar); msg.appendChild(bubble);
+  chat.appendChild(msg); chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() { const el = document.getElementById('typing-msg'); if (el) el.remove(); }
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!apiKey) { openModal(); return; }
+  input.value = ''; input.style.height = 'auto';
+  isLoading = true; document.getElementById('send-btn').disabled = true;
+  appendMsg('user', text);
+  history.push({ role: 'user', content: text });
+  showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+    if (data.error) { appendMsg('assistant', `⚠️ API error: ${data.error.message}`); history.pop(); }
+    else { const reply = data.content[0].text; history.push({ role: 'assistant', content: reply }); appendMsg('assistant', reply); }
+  } catch (err) {
+    removeTyping();
+    appendMsg('assistant', '⚠️ Something went wrong. Please check your API key and try again.');
+    history.pop();
+  }
+  isLoading = false; document.getElementById('send-btn').disabled = false; input.focus();
+}
+
+checkKey();
+</script>
+</body>
+</html>
